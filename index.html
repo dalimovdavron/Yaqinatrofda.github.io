@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Заберу по пути — Mini App: клиент, мастер, основатель</title>
+<meta name="claude:search" content="Кликабельный прототип Telegram Mini App для гиперлокального маркетплейса домашней выпечки и ателье в Юнусабаде, Ташкент. Покупатель смотрит гео-радар с мастерами, открывает карточку, оплачивает и получает заказ по PIN-коду. Похож на карту доставки еды внутри мессенджера.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#EEF2F0;--card:#fff;--ink:#16212B;--mut:#5F6F7A;--line:#DCE4E0;--hot:#1F8F62;--oven:#C9710F;--ate:#5148C8;--btn:#16212B;--btnink:#fff;--map:#E2EBE6;--road:#F8FBF9;--chip:#E3EAE6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1519;--card:#18212A;--ink:#EAF0ED;--mut:#93A3AD;--line:#2A3641;--hot:#3CC68C;--oven:#F0A04B;--ate:#9A93FF;--btn:#EAF0ED;--btnink:#0F1519;--map:#14201D;--road:#1F2D2A;--chip:#212C35;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F1519;--card:#18212A;--ink:#EAF0ED;--mut:#93A3AD;--line:#2A3641;--hot:#3CC68C;--oven:#F0A04B;--ate:#9A93FF;--btn:#EAF0ED;--btnink:#0F1519;--map:#14201D;--road:#1F2D2A;--chip:#212C35;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.4;display:grid;place-items:center}
+.phone{width:100%;max-width:400px;height:100%;max-height:800px;display:flex;flex-direction:column;background:var(--bg);overflow:hidden;position:relative}
+@media (min-width:520px){.phone{border:1px solid var(--line);border-radius:28px}}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:2px solid var(--ate);outline-offset:2px}
+.top{display:flex;gap:8px;padding:10px 12px 6px}
+.tab{flex:1;padding:10px 6px;border-radius:12px;background:var(--chip);font-weight:600;color:var(--mut)}
+.tab.on{background:var(--btn);color:var(--btnink)}
+.chips{display:flex;gap:6px;padding:0 12px 8px;overflow-x:auto}
+.chip{flex:none;padding:6px 12px;border-radius:999px;background:var(--chip);font-size:13px;color:var(--mut)}
+.chip.on{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink);font-weight:600}
+.map{flex:0 0 42%;min-height:190px;position:relative;margin:0 12px;border-radius:16px;overflow:hidden}
+.map svg{width:100%;height:100%;display:block}
+.pin{cursor:pointer}
+.sheet{flex:1;overflow-y:auto;padding:10px 12px 14px}
+.row{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px;width:100%;text-align:left}
+.ph{flex:none;width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font-size:26px;background:var(--chip)}
+.grow{flex:1;min-width:0}
+.t{font-weight:600}.m{color:var(--mut);font-size:12.5px}
+.st{font-size:12.5px;font-weight:600}
+.st.hot{color:var(--hot)}.st.oven{color:var(--oven)}.st.ate{color:var(--ate)}
+.price{font-weight:700;white-space:nowrap}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 12px}
+.back{width:36px;height:36px;border-radius:50%;background:var(--chip);font-size:18px}
+.body{flex:1;overflow-y:auto;padding:0 12px 12px}
+.hero{height:170px;border-radius:16px;display:grid;place-items:center;font-size:72px;background:var(--chip);margin-bottom:12px}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:15px;margin:14px 0 6px}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--chip);font-size:12px;margin:0 4px 4px 0}
+.warn{border-left:4px solid var(--oven);background:var(--card);padding:8px 10px;border-radius:8px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.cta{margin:8px 12px 12px;padding:14px;border-radius:14px;background:var(--btn);color:var(--btnink);font-weight:700;font-size:15px}
+.cta[disabled]{opacity:.45;cursor:not-allowed}
+.opt{display:flex;justify-content:space-between;align-items:center;width:100%;padding:11px 12px;border-radius:12px;background:var(--chip);margin-bottom:6px;text-align:left}
+.opt.on{box-shadow:inset 0 0 0 2px var(--ink);background:var(--card);font-weight:600}
+.opt[disabled]{opacity:.5;cursor:not-allowed}
+.sl{display:flex;gap:6px;flex-wrap:wrap}
+.pin4{font-size:44px;font-weight:700;letter-spacing:.3em;text-align:center}
+.qr{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;width:126px;margin:8px auto;padding:6px;background:#fff;border-radius:8px}
+.qr i{aspect-ratio:1;background:#fff}.qr i.k{background:#111}
+.toast{position:absolute;left:12px;right:12px;bottom:76px;background:var(--btn);color:var(--btnink);padding:10px 12px;border-radius:12px;font-size:13px;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+.sum{display:flex;justify-content:space-between;padding:3px 0}
+.ok{color:var(--hot);font-weight:700}
+.roles{display:flex;gap:6px;padding:8px 12px 0}
+.roles button{flex:1;padding:6px;border-radius:10px;font-size:12px;font-weight:600;background:var(--chip);color:var(--mut)}
+.roles button.on{background:var(--btn);color:var(--btnink)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:90px;margin-bottom:4px}
+.bars div{flex:1;background:var(--ate);border-radius:6px 6px 0 0}
+.in{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;margin:6px 0}
+.sm{padding:8px 10px;border-radius:10px;background:var(--btn);color:var(--btnink);font-weight:600;font-size:13px}
+.sm.ghost{background:var(--chip);color:var(--ink)}
+.sm[disabled]{opacity:.45;cursor:not-allowed}
+.ovl{position:absolute;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:20px;z-index:5}
+.dlg{background:var(--card);border-radius:16px;padding:16px;width:100%;border:1px solid var(--line)}
+.lab{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="phone" id="app"></div>
+<script>
+const M=[
+{id:1,t:'b',n:'Нигора опа',bio:'Мама двоих детей',item:'Самса с тыквой',e:'🥟',p:12000,w:'110 г',left:4,st:'hot',ago:14,x:105,y:138,r:4.95,o:48,ing:'Тесто, тыква, лук, сливочное масло, соль, специи',al:['Глютен','Молочные'],tag:'Сытное',addr:'Юнусабад-8, дом 14, подъезд 2, этаж 3, домофон 27'},
+{id:2,t:'b',n:'Дилдора',bio:'Печёт для соседей 3 года',item:'Пирожки с картошкой',e:'🥟',p:6000,w:'90 г',left:12,st:'oven',min:20,x:150,y:178,r:4.9,o:31,ing:'Тесто, картофель, лук, масло, соль',al:['Глютен'],tag:'Сытное',addr:'Юнусабад-8, дом 9, подъезд 1, этаж 2, ориентир: зелёные ворота'},
+{id:3,t:'b',n:'Малика опа',bio:'Кондитер, кухня проверена',item:'Слойка с творогом',e:'🥐',p:9000,w:'100 г',left:6,st:'hot',ago:32,x:250,y:232,r:4.8,o:22,ing:'Слоёное тесто, творог, сахар, яйцо, ваниль',al:['Глютен','Яйца','Молочные'],tag:'Сладкое',addr:'Юнусабад-10, дом 3, подъезд 4, этаж 5, домофон 52'},
+{id:4,t:'b',n:'Саодат',bio:'Домашняя выпечка к чаю',item:'Булочки с мёдом и орехами',e:'🥯',p:8000,w:'80 г',left:8,st:'hot',ago:9,x:285,y:70,r:4.7,o:17,ing:'Тесто, мёд, грецкий орех, сливочное масло',al:['Орехи','Мёд','Глютен','Молочные'],tag:'Сладкое',addr:'Юнусабад-12, дом 21, подъезд 1, этаж 1'},
+{id:5,t:'a',n:'Фарида',bio:'Швея, 12 лет опыта',item:'Ремонт одежды',e:'🧵',p:25000,term:'1–2 дня',x:90,y:230,r:4.97,o:63,price:[['Укоротить брюки','25 000 сум'],['Заменить молнию','30 000 сум'],['Ушить платье','45 000 сум']],addr:'Юнусабад-7, дом 5, подъезд 3, этаж 4, домофон 41'},
+{id:6,t:'a',n:'Гульноза',bio:'Домашний текстиль на заказ',item:'Постельное бельё',e:'🛏️',p:180000,from:1,term:'3–4 дня',x:62,y:92,r:4.92,o:27,price:[['Комплект постельного белья','от 180 000 сум'],['Скатерть','от 90 000 сум'],['Чехлы на подушки','от 40 000 сум']],addr:'Юнусабад-6, дом 11, подъезд 2, этаж 6, домофон 63'}];
+const ROUTE=[1,2,6],U={x:170,y:215},DEST={x:70,y:85};
+M.forEach(m=>{m.d=Math.round(Math.hypot(m.x-U.x,m.y-U.y)*6/10)*10});
+const S={lang:'ru',adm:false,role:'c',tab:'b',rad:1000,hot:false,scr:'radar',sel:null,mode:'pickup',slot:'Через 20 мин',pay:'Payme',arrived:false,done:false};
+const f=n=>n.toLocaleString('ru-RU')+' сум';
+const short=m=>m.st==='oven'?m.min+' мин':(m.t==='a'?(m.from?'от ':'')+Math.round(m.p/1000)+' тыс':Math.round(m.p/1000)+' тыс');
+const col=m=>m.t==='a'?'var(--ate)':m.st==='oven'?'var(--oven)':'var(--hot)';
+const stat=m=>m.t==='a'?'Срок: '+m.term:m.st==='oven'?'Будет готово через '+m.min+' мин':'Из печи '+m.ago+' мин назад · осталось '+m.left+' шт.';
+const cls=m=>m.t==='a'?'ate':m.st;
+function vis(){return M.filter(m=>m.t===S.tab&&(S.rad==='route'?ROUTE.includes(m.id):m.d<=S.rad)&&(!S.hot||m.st==='hot'))}
+function toast(t){const e=document.getElementById('toast');e.textContent=TR(t);e.classList.add('show');clearTimeout(toast.k);toast.k=setTimeout(()=>e.classList.remove('show'),2600)}
+function go(s){S.scr=s;render()}
+function pick(id){const t=window.Telegram&&Telegram.WebApp;if(t)t.HapticFeedback.impactOccurred('light');S.sel=M.find(m=>m.id===id);S.mode='pickup';S.slot=S.sel.t==='a'?'К 19:00':'Через 20 мин';S.arrived=false;S.done=false;go('card')}
+function mapSvg(list){
+ let s='<svg viewBox="0 0 340 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Карта Юнусабада с мастерами рядом"><rect width="340" height="300" fill="var(--map)"/><path d="M0 215H340M0 120H340M0 40H340M170 0V300M80 0V300M260 0V300" stroke="var(--road)" stroke-width="9"/><path d="M0 170L340 90M120 0L220 300" stroke="var(--road)" stroke-width="5"/>';
+ if(S.rad==='route')s+=`<line x1="${U.x}" y1="${U.y}" x2="${DEST.x}" y2="${DEST.y}" stroke="var(--ate)" stroke-width="56" stroke-linecap="round" opacity=".12"/><line x1="${U.x}" y1="${U.y}" x2="${DEST.x}" y2="${DEST.y}" stroke="var(--ate)" stroke-width="3" stroke-dasharray="7 5"/><circle cx="${DEST.x}" cy="${DEST.y}" r="7" fill="var(--ate)"/><text x="${DEST.x+11}" y="${DEST.y+4}" font-size="11" font-weight="700" fill="var(--ink)">Дом</text>`;
+ else s+=`<circle cx="${U.x}" cy="${U.y}" r="${S.rad/6}" fill="none" stroke="var(--ink)" stroke-opacity=".35" stroke-dasharray="4 4"/>`;
+ list.forEach(m=>{const c=col(m),w=short(m).length*6.4+16;
+  s+=`<g class="pin" tabindex="0" role="button" aria-label="${m.n}, ${short(m)}" onclick="pick(${m.id})" onkeydown="if(event.key==='Enter')pick(${m.id})"><circle cx="${m.x}" cy="${m.y}" r="25" fill="${c}" opacity=".2"/><rect x="${m.x-w/2}" y="${m.y-11}" width="${w}" height="22" rx="11" fill="${c}"/><text x="${m.x}" y="${m.y+4}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff" style="stroke:rgba(0,0,0,.25);stroke-width:.4px;paint-order:stroke">${short(m)}</text></g>`});
+ return s+`<circle cx="${U.x}" cy="${U.y}" r="7" fill="#2D7FF9" stroke="#fff" stroke-width="3"/></svg>`}
+function radar(){
+ const L=vis(),R=[[500,'500 м'],[1000,'1 км'],[2000,'2 км'],['route','По пути']];
+ return `<div class="top"><button class="tab ${S.tab==='b'?'on':''}" onclick="S.tab='b';render()">Горячая выпечка</button><button class="tab ${S.tab==='a'?'on':''}" onclick="S.tab='a';S.hot=false;render()">Ателье и текстиль</button></div>
+ <div class="chips">${R.map(r=>`<button class="chip ${S.rad===r[0]?'on':''}" onclick="S.rad=${typeof r[0]==='string'?`'${r[0]}'`:r[0]};render()">${r[1]}</button>`).join('')}${S.tab==='b'?`<button class="chip ${S.hot?'on':''}" onclick="S.hot=!S.hot;render()">Из печи сейчас</button>`:''}</div>
+ <div class="map">${mapSvg(L)}</div>
+ <div class="sheet">${S.rad==='route'?'<div class="m" style="margin-bottom:8px">Маршрут: вы → Дом, Юнусабад-8. Показаны мастера не дальше 300 м от дороги.</div>':''}${L.length?L.map(m=>`<button class="row" onclick="pick(${m.id})"><div class="ph">${m.e}</div><div class="grow"><div class="t">${m.item}</div><div class="m">${m.n} · ★ ${m.r} · ${m.d} м, ${Math.max(1,Math.round(m.d/80))} мин пешком</div><div class="st ${cls(m)}">${stat(m)}</div></div><div class="price">${m.from?'от ':''}${f(m.p)}</div></button>`).join(''):'<div class="m">Рядом никого нет. Увеличьте радиус или выключите фильтр «Из печи сейчас».</div>'}</div>`}
+function card(){const m=S.sel;
+ return `<div class="bar"><button class="back" aria-label="Назад" onclick="go('radar')">←</button><div class="t">${m.t==='a'?'Услуга':'Товар'}</div></div><div class="body"><div class="hero">${m.e}</div>
+ <h1>${m.item}</h1><div class="st ${cls(m)}" style="margin-bottom:6px">${stat(m)}</div>
+ <div class="box"><div class="t">${m.n}</div><div class="m">${m.bio} · заказали ${m.o} раз соседи · ★ ${m.r}</div><div style="margin-top:6px"><span class="badge">Кухня проверена</span>${m.t==='b'?'<span class="badge">Халяль</span>':'<span class="badge">Мастерская проверена</span>'}</div></div>
+ ${m.t==='b'?`<h2>Состав</h2><div>${m.ing}. Порция ${m.w}.</div><h2>Аллергены</h2><div class="warn">${m.al.join(', ')}</div>`:`<h2>Работы: до и после</h2><div style="display:flex;gap:8px"><div class="hero" style="height:80px;font-size:30px;flex:1;margin:0">👖<br></div><div class="hero" style="height:80px;font-size:30px;flex:1;margin:0">✨</div></div><h2>Прайс-лист</h2><div class="box">${m.price.map(p=>`<div class="sum"><span>${p[0]}</span><b>${p[1]}</b></div>`).join('')}</div><button class="opt" onclick="toast('Запрос отправлен. Мастер назовёт цену и срок по вашему фото.')"><span>Запросить расчёт по фото</span><span>📷</span></button>`}
+ <h2>Где забрать</h2><div class="box">Примерно здесь, в круге 150 м от метки. Точный адрес откроется после оплаты.</div></div>
+ <button class="cta" onclick="go('pay')">${m.t==='a'?'Оформить заказ':'Заказать'} · ${m.from?'от ':''}${f(m.p)}</button>`}
+function total(){const m=S.sel;return m.p+(S.mode==='courier'?14000:0)}
+function pay(){const m=S.sel,slots=m.t==='a'?['К 19:00','Завтра до 12:00','Завтра до 18:00']:['Через 10 мин','Через 20 мин','К 19:00'],cashOk=total()<=50000;
+ if(S.pay==='Наличными'&&!cashOk)S.pay='Payme';
+ return `<div class="bar"><button class="back" aria-label="Назад" onclick="go('card')">←</button><div class="t">Оформление</div></div><div class="body">
+ <h2 style="margin-top:0">Как получить</h2>
+ <button class="opt ${S.mode==='pickup'?'on':''}" onclick="S.mode='pickup';render()"><span>Самовывоз у дома</span><b>0 сум</b></button>
+ <button class="opt ${S.mode==='courier'?'on':''}" onclick="S.mode='courier';render()"><span>Курьер в 1 клик</span><b>+14 000 сум</b></button>
+ <h2>Время</h2><div class="sl">${slots.map(s=>`<button class="chip ${S.slot===s?'on':''}" onclick="S.slot='${s}';render()">${s}</button>`).join('')}</div>
+ <h2>Оплата</h2>${['Payme','Click','Uzum Bank'].map(p=>`<button class="opt ${S.pay===p?'on':''}" onclick="S.pay='${p}';render()"><span>${p}</span><span>${S.pay===p?'✓':''}</span></button>`).join('')}
+ <button class="opt ${S.pay==='Наличными'?'on':''}" ${cashOk?'':'disabled'} onclick="S.pay='Наличными';render()"><span>Наличными при встрече</span><span class="m">${cashOk?'до 50 000 сум':'только до 50 000 сум'}</span></button>
+ <div class="box" style="margin-top:10px"><div class="sum"><span>${m.item}</span><span>${f(m.p)}</span></div>${S.mode==='courier'?'<div class="sum"><span>Доставка</span><span>14 000 сум</span></div>':''}<div class="sum t"><span>Итого</span><span>${f(total())}</span></div><div class="m">Деньги хранятся на транзитном счёте и уходят мастеру после выдачи по PIN.</div></div></div>
+ <button class="cta" onclick="S.scr='order';S.arrived=false;S.done=false;render();toast('Оплачено через '+S.pay+'. Адрес открыт.')">Оплатить ${f(total())}</button>`}
+function qr(){let h='',a=7;for(let i=0;i<81;i++){a=(a*73+11)%97;const r=Math.floor(i/9),c=i%9,corner=(r<3&&c<3)||(r<3&&c>5)||(r>5&&c<3);h+=`<i class="${corner||a%2?'k':''}"></i>`}return `<div class="qr">${h}</div>`}
+function order(){const m=S.sel;
+ if(S.done)return `<div class="body" style="display:grid;place-items:center;text-align:center"><div><div style="font-size:64px">✅</div><h1>Заказ #108 выдан</h1><div class="m" style="margin:6px 0 16px">Мастер ввёл PIN, деньги переданы ${m.n}. Каждый 5-й заказ через приложение — со скидкой 25%.</div><button class="cta" style="margin:0" onclick="S.arrived=false;S.done=false;go('radar')">Вернуться на радар</button></div></div>`;
+ return `<div class="bar"><button class="back" aria-label="К радару" onclick="go('radar')">←</button><div class="t">Заказ #108</div></div><div class="body">
+ <div class="box"><div class="ok">Оплачено · ${S.pay}</div><div class="m">${m.item} · ${S.slot} · ${S.mode==='courier'?'курьер':'самовывоз'}</div></div>
+ <h2 style="margin-top:0">Адрес мастера</h2><div class="box"><b>${m.addr}</b><div class="m" style="margin:4px 0 8px">${m.n} · ${m.d} м от вас</div><button class="opt" onclick="toast('Открываем маршрут в Яндекс Навигаторе')"><span>Построить маршрут</span><span>→</span></button></div>
+ <h2>Фото упаковки</h2><div class="box" style="display:flex;gap:10px;align-items:center"><div class="ph">📦</div><div class="m">Мастер загрузил фото пакета со стикером: дата и время выпечки, состав.</div></div>
+ <h2>Выдача по PIN</h2><div class="box"><div class="pin4">4821</div>${qr()}<div class="m" style="text-align:center">Покажите мастеру при получении</div></div>
+ ${S.arrived?'<div class="box ok">Мастер получил уведомление: «Покупатель Азиз ждёт у 2-го подъезда с заказом #108».</div>':''}</div>
+ ${S.arrived?`<button class="cta" onclick="S.done=true;render()">Показать: мастер ввёл PIN</button>`:`<button class="cta" onclick="S.arrived=true;render();toast('Мастеру пришло громкое уведомление')">Я на месте</button>`}`}
+function render(){const a=document.getElementById('app');a.innerHTML=(R.on?onboard():roleBar2()+(S.role==='m'?master():S.role==='f'?founder():{radar,card,pay,order}[S.scr]()))+'<div class="toast" id="toast" role="status"></div>';document.documentElement.lang=S.lang;trDom(a);const t=window.Telegram&&Telegram.WebApp;if(t&&t.BackButton){(R.on||S.role!=='c'||S.scr==='radar')?t.BackButton.hide():t.BackButton.show()}}
+
+function roleBar(){return `<div class="roles">${[['c','Клиент'],['m','Мастер'],['f','Основатель']].map(r=>`<button class="${S.role===r[0]?'on':''}" onclick="S.role='${r[0]}';render()">${r[1]}</button>`).join('')}</div>`}
+const tabsHtml=(T,cur,fn)=>`<div class="top" style="padding-bottom:4px">${T.map(x=>`<button class="tab ${cur===x[0]?'on':''}" style="padding:8px 2px;font-size:13px" onclick="${fn}('${x[0]}')">${x[1]}</button>`).join('')}</div>`;
+/* ---------- МАСТЕР ---------- */
+const DISH=['Самса с тыквой','Пирожки с картошкой','Слойка с творогом'];
+const ROWS=[['Мука',60,'г',9],['Тыква',80,'г',5],['Лук',15,'г',6],['Масло',10,'г',100],['Упаковка и стикер',1,'шт',500]];
+const COST=ROWS.reduce((a,r)=>a+r[1]*r[3],0);
+const MS={tab:'batch',step:0,dish:null,hot:true,live:null,eve:false,pro:false,price:12000,
+ orders:[{id:108,who:'Азиз',what:'Самса с тыквой ×2',sum:24000,st:0,ph:false,done:false},{id:109,who:'Мадина',what:'Слойка с творогом ×1',sum:9000,st:0,ph:false,done:false}]};
+const FS={tab:'ov',comm:15,promo:false,frozen:[],paid:{},
+ q:[{n:'Зарина',k:'Пекарь',c:{'ИП':1,'Медкнижка':1,'Видео-аудит кухни':0,'Дегустация':0}},{n:'Шахноза',k:'Швея',c:{'Справка самозанятого':1,'Видео-аудит мастерской':1}},{n:'Бахтиёр',k:'Пекарь',c:{'ИП':1,'Медкнижка':0,'Видео-аудит кухни':0,'Дегустация':0}}],
+ cp:[{o:97,t:'Непропечённое тесто',m:'Малика опа'},{o:101,t:'Кривой шов, не совпадает размер',m:'Фарида'}]};
+const rate=()=>FS.promo?0:(MS.pro?10:FS.comm);
+const net=p=>{const c=Math.round(p*rate()/100),t=Math.round(p*0.01);return{c,t,n:p-COST-c-t}};
+function mTab(t){MS.tab=t;render()}
+function calcUpd(v){MS.price=+v;const r=net(MS.price);document.getElementById('pv').textContent=TR(f(MS.price));document.getElementById('pc').textContent=TR('−'+f(r.c));document.getElementById('pt').textContent=TR('−'+f(r.t));document.getElementById('pn').textContent=TR(f(r.n))}
+function mPin(id){const o=MS.orders.find(x=>x.id===id),v=document.getElementById('pin'+id).value;if(v==='4821'){o.done=true;toast('PIN верный. Сделка закрыта, деньги в выплате.')}else toast('Неверный PIN. Попробуйте ещё раз.');render()}
+function master(){
+ return tabsHtml([['batch','Партия'],['orders','Заказы'],['calc','Расчёт'],['inc','Доход']],MS.tab,'mTab')+`<div class="body">${MS.pending?`<div class="warn" style="margin-bottom:8px">${OB[S.lang].pend}</div>`:''}${mBody()}</div>`}
+function mBody(){
+ if(MS.tab==='batch'){
+  if(MS.live){const l=MS.live;return `<div class="box"><div class="st ${l.hot?'hot':'oven'}">${l.hot?'Зелёный пин: горячее в наличии':'Оранжевый пин: будет через 20 мин'}</div><h1>${l.dish}</h1><div>${l.qty} шт. на карте Юнусабада</div></div>
+  <button class="opt on" style="justify-content:center;font-weight:700" onclick="MS.live=null;MS.step=0;toast('Пин снят с карты');render()">Всё продано</button>
+  <button class="opt ${MS.eve?'on':''}" onclick="MS.eve=!MS.eve;render()"><span>Вечерняя скидка −35% после 20:30</span><b>${MS.eve?'вкл':'выкл'}</b></button>
+  <div class="m">Через 4 часа после выхода из печи партия сама уйдёт с карты.</div>`}
+  const st=['<h2 style="margin-top:0">Шаг 1 из 3. Что испекли?</h2>'+DISH.map(d=>`<button class="opt" onclick="MS.dish='${d}';MS.step=1;render()"><span>${d}</span><span>→</span></button>`).join(''),
+  '<h2 style="margin-top:0">Шаг 2 из 3. Готовность</h2><button class="opt" onclick="MS.hot=true;MS.step=2;render()">Уже горячая</button><button class="opt" onclick="MS.hot=false;MS.step=2;render()">Будет через 20 мин</button>',
+  '<h2 style="margin-top:0">Шаг 3 из 3. Сколько штук?</h2><div class="sl">'+[4,6,10].map(q=>`<button class="chip" style="font-size:18px;padding:12px 22px" onclick="MS.live={dish:MS.dish,hot:MS.hot,qty:${q}};toast('Пин появился на карте');render()">${q}</button>`).join('')+'</div>'];
+  return st[MS.step]+(MS.step?'<button class="sm ghost" style="margin-top:10px" onclick="MS.step=0;render()">Сначала</button>':'')}
+ if(MS.tab==='orders')return MS.orders.map(o=>{
+  const L=['Принят','В работе','Готово к выдаче'];
+  if(o.done)return `<div class="box"><b>#${o.id} ${o.who}</b> · ${o.what}<div class="ok">Выдан · ${f(o.sum)}</div></div>`;
+  return `<div class="box"><b>#${o.id} ${o.who}</b> · ${o.what} · ${f(o.sum)}<div class="st oven" style="margin:4px 0 8px">${L[o.st]}</div>`+
+  (o.st<2?`<button class="sm" onclick="MS.orders.find(x=>x.id===${o.id}).st++;render()">${o.st?'Готово к выдаче':'Начать'}</button>`:
+  !o.ph?`<button class="sm" onclick="MS.orders.find(x=>x.id===${o.id}).ph=true;render()">Загрузить фото упаковки</button><div class="m">Без фото нельзя передать заказ.</div>`:
+  `<div class="m">Фото загружено. Введите PIN покупателя (в демо: 4821):</div><input class="in" id="pin${o.id}" inputmode="numeric" maxlength="4" placeholder="PIN"><button class="sm" onclick="mPin(${o.id})">Подтвердить выдачу</button>`)+'</div>'}).join('');
+ if(MS.tab==='calc'){const r=net(MS.price);return `<h1>Самса с тыквой</h1><div class="box">${ROWS.map(x=>`<div class="sum"><span>${x[0]} · ${x[1]} ${x[2]}</span><span>${f(x[1]*x[3])}</span></div>`).join('')}<div class="sum t"><span>Себестоимость</span><span>${f(COST)}</span></div></div>
+  <label class="m" for="pr">Цена продажи</label><input id="pr" type="range" min="6000" max="20000" step="500" value="${MS.price}" oninput="calcUpd(this.value)" style="width:100%">
+  <div class="box"><div class="sum"><span>Цена</span><b id="pv">${f(MS.price)}</b></div><div class="sum"><span>Комиссия ${rate()}%</span><span id="pc">−${f(r.c)}</span></div><div class="sum"><span>Налог 1% (ИП)</span><span id="pt">−${f(r.t)}</span></div><div class="sum t"><span>Чистый заработок с 1 шт.</span><span class="ok" id="pn">${f(r.n)}</span></div></div>`}
+ const done=MS.orders.filter(o=>o.done).reduce((a,o)=>a+o.sum,0);
+ return `<div class="box"><div class="m">Ближайшая выплата: вторник, 15 декабря</div><div class="t" style="font-size:20px">${f(186400+done)}</div><div class="m">Выплаты на Uzcard или Humo по вторникам и пятницам.</div></div>
+ <button class="opt ${MS.pro?'on':''}" onclick="MS.pro=!MS.pro;render()"><span>Мастер PRO: комиссия 10% и золотой пин</span><b>${MS.pro?'вкл':'выкл'}</b></button>
+ <h2>Скидка в сетях (B2B)</h2><div class="box"><div>Лимит закупки на месяц: <b>400 000 сум</b>, скидка 12% (Korzinka, Havas)</div>${qr()}<div class="m" style="text-align:center">Лимит растёт с числом заказов через приложение</div></div>`}
+/* ---------- АДМИНИСТРАТОРЫ: вход, роли, подтверждения, журнал ---------- */
+const ADM={'100001':{n:'Основатель',r:'founder'},'100002':{n:'Модератор',r:'mod'},'100003':{n:'Бухгалтер',r:'acc'}};
+const AD={on:false,step:0,who:null,err:'',tries:0,lock:false,tm:null,conf:null};
+const LOG=[];
+const RT={founder:[['ov','Обзор'],['ms','Мастера'],['cp','Жалобы'],['fin','Финансы'],['log','Журнал']],mod:[['ms','Мастера'],['cp','Жалобы']],acc:[['ov','Обзор'],['fin','Финансы']]};
+const PM={founder:['*'],mod:['verify','complaint','freeze'],acc:['export']};
+const can=a=>!!AD.who&&(PM[AD.who.r][0]==='*'||PM[AD.who.r].includes(a));
+function lg(a){LOG.unshift({t:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),w:AD.who?AD.who.n:'—',a})}
+function adId(){const v=document.getElementById('adid').value.trim();
+ if(AD.lock){AD.err='Вход заблокирован. Попробуйте позже.'}
+ else if(ADM[v]){AD.who=ADM[v];AD.step=1;AD.err='';AD.tries=0}
+ else{AD.err='Этот Telegram ID не входит в список администраторов.';lg('Отказ во входе: неизвестный ID')}render()}
+function adCode(){const v=document.getElementById('adcode').value.trim();
+ if(v==='482913'){AD.on=true;AD.err='';FS.tab=RT[AD.who.r][0][0];lg('Вход в панель')}
+ else{AD.tries++;lg('Неверный одноразовый код');
+  if(AD.tries>=3){AD.lock=true;AD.step=0;AD.who=null;AD.err='Три неверных кода. Вход заблокирован на 15 минут.'}else AD.err='Неверный код. Осталось попыток: '+(3-AD.tries)}render()}
+function adOut(){lg('Выход');AD.on=false;AD.step=0;AD.who=null;AD.err='';AD.conf=null;clearTimeout(AD.tm);S.role='c';render()}
+function ask(msg,k,v){AD.conf={msg,k,v};render()}
+const DO={
+ comm:v=>{FS.comm=v;lg('Комиссия платформы: '+v+'%');toast('Комиссия изменена: '+v+'%')},
+ promo:()=>{FS.promo=!FS.promo;lg('Промо-месяц 0%: '+(FS.promo?'включён':'выключен'));toast('Промо-месяц '+(FS.promo?'включён':'выключен'))},
+ freeze:i=>{const c=FS.cp[i];FS.frozen.push(c.m);lg('Заморожен мастер '+c.m+' (жалоба по заказу #'+c.o+')');toast('Партии мастера сняты, покупатели оповещены');FS.cp.splice(i,1)},
+ pay:v=>{FS.paid[v]=true;lg('Подтверждена выплата: '+v);toast('Выплата подтверждена')}};
+function conf(ok){const c=AD.conf;AD.conf=null;if(ok)DO[c.k](c.v);render()}
+function fTab(t){FS.tab=t;render()}
+function fChk(i,j){if(!can('verify'))return;const q=FS.q[i],k=Object.keys(q.c)[j];q.c[k]=q.c[k]?0:1;render()}
+function fOk(i){lg('Допущен на радар: '+FS.q[i].n);toast(FS.q[i].n+' допущена(-ён) на радар');FS.q.splice(i,1);render()}
+function fNo(i){lg('Отклонена заявка: '+FS.q[i].n);toast('Заявка отклонена');FS.q.splice(i,1);render()}
+function fCp(i,w){const c=FS.cp[i];
+ if(w==='Заморозить'){ask('Заморозить мастера «'+c.m+'»? Все его партии снимутся с карты, покупатели получат предупреждение.','freeze',i);return}
+ lg('Жалоба по заказу #'+c.o+': '+w);toast('Заказ #'+c.o+': '+w);FS.cp.splice(i,1);render()}
+function adLoginHtml(){
+ const err=AD.err?`<div class="warn" style="margin:8px 0">${AD.err}</div>`:'';
+ return `<div class="bar"><button class="back" aria-label="Назад" onclick="S.role='c';render()">←</button><div class="t">Вход для администраторов</div></div><div class="body">`+(AD.step===0?
+ `<div class="box">Доступ только для Telegram-аккаунтов из списка администраторов. Приложение получает ваш ID от Telegram, а сервер проверяет подпись.</div><label class="m" for="adid">Telegram ID</label><input class="in" id="adid" inputmode="numeric" placeholder="100001"><div class="m">Демо: 100001 основатель, 100002 модератор, 100003 бухгалтер</div>${err}<button class="cta" style="margin:12px 0 0;width:100%" onclick="adId()">Далее</button>${AD.lock?'<button class="sm ghost" style="margin-top:10px" onclick="AD.lock=false;AD.err=\'\';render()">Снять блокировку (только в демо)</button>':''}`:
+ `<div class="box">Одноразовый код отправлен ботом в Telegram. Роль: <b>${AD.who.n}</b>.</div><label class="m" for="adcode">Одноразовый код</label><input class="in" id="adcode" inputmode="numeric" maxlength="6" placeholder="000000"><div class="m">Демо-код: 482913</div>${err}<button class="cta" style="margin:12px 0 0;width:100%" onclick="adCode()">Войти</button>`)+'</div>'}
+function founder(){
+ if(!AD.on)return adLoginHtml();
+ clearTimeout(AD.tm);AD.tm=setTimeout(()=>{AD.on=false;AD.step=0;AD.who=null;AD.conf=null;S.role='f';render();toast('Сессия истекла. Войдите снова.')},600000);
+ const T=RT[AD.who.r];if(!T.some(x=>x[0]===FS.tab))FS.tab=T[0][0];
+ return `<div class="bar"><div class="grow"><div class="t">${AD.who.n}</div><div class="m">Telegram ID подтверждён · сессия 10 мин</div></div><button class="sm ghost" onclick="adOut()">Выйти</button></div>`+tabsHtml(T,FS.tab,'fTab')+`<div class="body">${fBody()}</div>`+
+ (AD.conf?`<div class="ovl"><div class="dlg"><div class="t">Подтвердите действие</div><div style="margin:8px 0 12px">${AD.conf.msg}</div><div style="display:flex;gap:8px"><button class="sm" onclick="conf(true)">Подтвердить</button><button class="sm ghost" onclick="conf(false)">Отмена</button></div></div></div>`:'')}
+function fBody(){
+ const gmv=5420000,rt=FS.promo?0:FS.comm,com=Math.round(gmv*rt/100);
+ if(FS.tab==='ov')return `<div class="m" style="margin-bottom:6px">Демо-данные</div><div class="g2">${[['Заказов сегодня','86'],['Оборот за неделю',f(gmv)],['Комиссия платформы',f(com)],['Активных мастеров','34']].map(k=>`<div class="box" style="margin:0"><div class="m">${k[0]}</div><div class="t" style="font-size:16px">${k[1]}</div></div>`).join('')}</div>
+  <h2>Заказы по дням</h2><div class="box"><div class="bars">${[48,61,55,72,80,69,86].map(v=>`<div style="height:${v}%" title="${v}"></div>`).join('')}</div><div class="lab">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=>`<span>${d}</span>`).join('')}</div></div>
+  <h2>Спрос мастеров за неделю</h2><div class="box">Пекари Юнусабада тратят 450 кг муки и 120 кг масла. Это основа для оптовых скидок 10–15% в сетях.</div>`;
+ if(FS.tab==='ms')return (FS.q.length?FS.q.map((q,i)=>`<div class="box"><div class="t">${q.n} · ${q.k}</div><div style="margin:8px 0">${Object.keys(q.c).map((k,j)=>`<button class="chip ${q.c[k]?'on':''}" style="margin:0 4px 4px 0" onclick="fChk(${i},${j})">${q.c[k]?'✓ ':''}${k}</button>`).join('')}</div><div style="display:flex;gap:8px"><button class="sm" ${Object.values(q.c).every(Boolean)?'':'disabled'} onclick="fOk(${i})">Допустить на радар</button><button class="sm ghost" onclick="fNo(${i})">Отклонить</button></div></div>`).join(''):'<div class="m">Очередь верификации пуста.</div>')+(FS.frozen.length?`<div class="box"><b>Заморожены:</b> ${FS.frozen.join(', ')}</div>`:'');
+ if(FS.tab==='cp')return FS.cp.length?FS.cp.map((c,i)=>`<div class="box"><div class="t">Заказ #${c.o} · ${c.m}</div><div class="m" style="margin:4px 0 8px">${c.t}. Фото приложено, на решение 30 минут.</div><div class="sl">${['Полный возврат','Частичный возврат','Промокод'].map(w=>`<button class="sm ghost" onclick="fCp(${i},'${w}')">${w}</button>`).join('')}<button class="sm" onclick="fCp(${i},'Заморозить')">Заморозить мастера</button></div></div>`).join(''):'<div class="m">Открытых жалоб нет.</div>';
+ if(FS.tab==='log')return `<div class="m" style="margin-bottom:8px">Журнал нельзя править или удалять. Здесь видно, кто и что изменил.</div>`+(LOG.length?LOG.map(e=>`<div class="box" style="padding:8px 10px"><div class="m">${e.t} · ${e.w}</div><div>${e.a}</div></div>`).join(''):'<div class="m">Записей пока нет.</div>');
+ const fo=can('*')||PM[AD.who.r][0]==='*';
+ const pays=[['tue','Вт, 15 декабря · 14 мастеров',0.6],['fri','Пт, 18 декабря · черновик',0.4]];
+ return (fo?'':'<div class="warn" style="margin-bottom:8px">Бухгалтер видит финансы, но не меняет ставки и не подтверждает выплаты.</div>')+`<h2 style="margin-top:0">Комиссия платформы</h2><div class="sl">${[15,12,10].map(c=>`<button class="chip ${FS.comm===c?'on':''}" ${fo?'':'disabled'} onclick="ask('Изменить комиссию на ${c}%? Новая ставка применится к новым заказам.','comm',${c})">${c}%</button>`).join('')}</div>
+  <button class="opt ${FS.promo?'on':''}" style="margin-top:8px" ${fo?'':'disabled'} onclick="ask('${FS.promo?'Выключить':'Включить'} промо-месяц с комиссией 0%?','promo')"><span>Промо-месяц: комиссия 0%</span><b>${FS.promo?'вкл':'выкл'}</b></button>
+  <h2>Реестр выплат</h2><div class="box">${pays.map(p=>{const sum=Math.round(gmv*p[2]*(1-rt/100));return `<div class="sum" style="align-items:center"><span>${p[1]}<br><b>${f(sum)}</b></span>${FS.paid[p[0]]?'<span class="ok">Подтверждена ✓</span>':`<button class="sm" ${fo?'':'disabled'} onclick="ask('Подтвердить выплату «${p[1]}» на сумму ${f(sum)}?','pay','${p[1]}')">Подтвердить</button>`}</div>`}).join('')}</div>
+  <h2>Налог платформы</h2><div class="box">4% только с комиссии: <b>${f(Math.round(com*0.04))}</b>. Чек Soliq выбивается на комиссию, а не на весь оборот.</div>
+  ${can('export')||fo?`<button class="opt" onclick="lg('Выгрузка для бухгалтера');toast('Файл для бухгалтера подготовлен')"><span>Выгрузка для бухгалтера (CSV)</span><span>↓</span></button>`:''}`}
+/* ---------- РЕГИСТРАЦИЯ И ЯЗЫКИ ---------- */
+const LANGS=[['uz','Oʻzbekcha'],['ru','Русский'],['en','English']];
+const R={on:true,step:0,role:null,mk:'baker',ok:false};
+const OB={
+uz:{who:'Kim sifatida roʻyxatdan oʻtasiz?',cl:'Men mijozman',cld:'Yaqin atrofdagi issiq pishiriq va xizmatlarni topaman',ma:'Men ustaman',mad:'Pishiriq yoki tikuvchilik xizmatlarimni sotaman',kind:'Faoliyat turi',baker:'Novvoy / qandolatchi',seam:'Tikuvchi',need:'Tekshiruv uchun kerak boʻladi:',
+ docsB:['YaTT (soddalashtirilgan soliq 1%)','Tibbiy daftarcha','Oshxonani video-audit qilish','Moderator tatib koʻrishi'],docsS:['Oʻz-oʻzini band qilgan shaxs maʼlumotnomasi yoki YaTT','Ustaxonani video-audit qilish'],
+ cons:'Shaxsiy maʼlumotlarim va geolokatsiyam qayta ishlanishiga roziman',done:'Roʻyxatdan oʻtish',back:'Orqaga',pend:'Ariza tekshiruvga yuborildi. Tekshiruvdan oʻtguncha vitrina xaritada koʻrinmaydi.'},
+ru:{who:'Как вы хотите зарегистрироваться?',cl:'Я клиент',cld:'Ищу горячую выпечку и услуги рядом',ma:'Я мастер',mad:'Продаю выпечку или услуги ателье',kind:'Чем занимаетесь',baker:'Пекарь / кондитер',seam:'Швея',need:'Для проверки понадобятся:',
+ docsB:['ИП (упрощённый налог 1%)','Медицинская книжка','Видео-аудит кухни','Дегустация модератором'],docsS:['Справка самозанятого или ИП','Видео-аудит мастерской'],
+ cons:'Согласен на обработку моих персональных данных и геолокации',done:'Зарегистрироваться',back:'Назад',pend:'Заявка отправлена на проверку. Пока вы её не прошли, витрина не видна на карте.'},
+en:{who:'How would you like to sign up?',cl:'I’m a customer',cld:'I look for hot bakes and services nearby',ma:'I’m a maker',mad:'I sell baked goods or tailoring services',kind:'What do you do',baker:'Baker / pastry cook',seam:'Seamstress',need:'You will need for verification:',
+ docsB:['Sole proprietor registration (1% simplified tax)','Medical book','Kitchen video audit','Tasting by a moderator'],docsS:['Self-employed certificate or sole proprietor registration','Workshop video audit'],
+ cons:'I agree to the processing of my personal data and location',done:'Sign up',back:'Back',pend:'Application sent for review. Your storefront stays hidden on the map until you pass it.'}};
+function finish(){R.on=false;S.role=R.role;MS.pending=R.role==='m';render();if(MS.pending)toast(OB[S.lang].pend)}
+function onboard(){const L=OB[S.lang];
+ if(R.step===0)return `<div class="body" style="display:flex;flex-direction:column;justify-content:center"><div style="text-align:center;font-size:56px">🥟</div><h1 style="text-align:center;margin:8px 0 16px">Tilni tanlang · Выберите язык · Choose language</h1>${LANGS.map(l=>`<button class="opt" style="font-size:16px;padding:14px" onclick="S.lang='${l[0]}';R.step=1;render()"><span>${l[1]}</span><span>→</span></button>`).join('')}<div style="text-align:center;margin-top:14px"><button class="sm ghost" onclick="S.role='f';R.on=false;render()">Admin</button></div></div>`;
+ const back=`<div class="bar"><button class="back" aria-label="${L.back}" onclick="R.step--;render()">←</button></div>`;
+ if(R.step===1)return back+`<div class="body"><h1>${L.who}</h1>${[['c','🛍️',L.cl,L.cld],['m','👩‍🍳',L.ma,L.mad]].map(r=>`<button class="row" style="padding:16px" onclick="R.role='${r[0]}';R.step=2;R.ok=false;render()"><div class="ph">${r[1]}</div><div class="grow"><div class="t" style="font-size:16px">${r[2]}</div><div class="m">${r[3]}</div></div><span>→</span></button>`).join('')}</div>`;
+ const docs=R.mk==='baker'?L.docsB:L.docsS;
+ return back+`<div class="body">${R.role==='m'?`<h2 style="margin-top:0">${L.kind}</h2><div class="sl"><button class="chip ${R.mk==='baker'?'on':''}" onclick="R.mk='baker';render()">${L.baker}</button><button class="chip ${R.mk==='seam'?'on':''}" onclick="R.mk='seam';render()">${L.seam}</button></div><h2>${L.need}</h2><div class="box">${docs.map(d=>`<div>• ${d}</div>`).join('')}</div>`:''}<button class="opt ${R.ok?'on':''}" style="margin-top:8px" onclick="R.ok=!R.ok;render()"><span>${L.cons}</span><span>${R.ok?'✓':''}</span></button></div><button class="cta" ${R.ok?'':'disabled'} onclick="finish()">${L.done}</button>`}
+function roleBar2(){const rs=[['c','Клиент'],['m','Мастер']];if(AD.on)rs.push(['f','Админ']);
+ return `<div class="roles">${rs.map(r=>`<button class="${S.role===r[0]?'on':''}" onclick="S.role='${r[0]}';render()">${r[1]}</button>`).join('')}${LANGS.map(l=>`<button style="flex:none;padding:6px 8px" class="${S.lang===l[0]?'on':''}" aria-label="${l[1]}" onclick="S.lang='${l[0]}';render()">${l[0].toUpperCase()}</button>`).join('')}</div>`}
+/* ---------- ПЕРЕВОД ИНТЕРФЕЙСА (ru → uz, en) ---------- */
+const RA=[ // конкретные фразы с числами и именами, применяются первыми
+[/Будет готово через (\d+) мин/g,'$1 daqiqadan keyin tayyor','Ready in $1 min'],
+[/Из печи (\d+) мин назад · осталось (\d+) шт\./g,'Tandirdan $1 daqiqa oldin · $2 dona qoldi','Out of the oven $1 min ago · $2 left'],
+[/Мастер ввёл PIN, деньги переданы (.+?)\. Каждый 5-й заказ через приложение — со скидкой 25%\./g,'Usta PIN kiritdi, pul $1 ga oʻtdi. Ilova orqali har 5-buyurtmaga 25% chegirma.','The maker entered the PIN and the money went to $1. Every 5th order through the app gets 25% off.'],
+[/Оплачено через (.+?)\. Адрес открыт\./g,'Toʻlandi: $1. Manzil ochildi.','Paid via $1. Address unlocked.'],
+[/Через (\d+) мин/g,'$1 daqiqadan keyin','In $1 min'],
+[/заказали (\d+) раз соседи/g,'qoʻshnilar $1 marta buyurtma qilgan','neighbors ordered $1 times'],
+[/Комиссия (\d+)%/g,'Komissiya $1%','Commission $1%']];
+const RC=[ // общие правила для единиц измерения, применяются последними
+[/(\d+) км(?![а-яё])/g,'$1 km','$1 km'],[/(\d+) м(?![а-яё])/g,'$1 m','$1 m'],[/(\d+) г(?![а-яё])/g,'$1 g','$1 g'],
+[/(\d+) шт\.?/g,'$1 dona','$1 pcs'],[/(\d+) тыс(?![а-яё])/g,'$1 ming','$1k'],[/(\d+) мин(?![а-яё])/g,'$1 daq','$1 min'],
+[/(\d+–\d+) дня/g,'$1 kun','$1 days'],[/(?<![а-яё])от (?=\d)/g,'kamida ','from ']];
+const DICT=[
+['Клиент','Mijoz','Client'],['Мастер','Usta','Master'],['сум','soʻm','UZS'],
+['Горячая выпечка','Issiq pishiriqlar','Hot bakes'],['Ателье и текстиль','Atelye va tekstil','Tailoring & textiles'],['По пути','Yoʻl-yoʻlakay','On my way'],['Из печи сейчас','Hozirgina tandirdan','Fresh from the oven'],
+['Маршрут: вы → Дом, Юнусабад-8. Показаны мастера не дальше 300 м от дороги.','Marshrut: siz → Uy, Yunusobod-8. Yoʻldan 300 m dan uzoq boʻlmagan ustalar koʻrsatilgan.','Route: you → Home, Yunusabad-8. Showing makers within 300 m of the road.'],
+['Рядом никого нет. Увеличьте радиус или выключите фильтр «Из печи сейчас».','Yaqin atrofda hech kim yoʻq. Radiusni oshiring yoki «Hozirgina tandirdan» filtrini oʻchiring.','Nobody nearby. Increase the radius or turn off the “Fresh from the oven” filter.'],
+['Карта Юнусабада с мастерами рядом','Yaqin atrofdagi ustalar bilan Yunusobod xaritasi','Map of Yunusabad with nearby makers'],
+['мин пешком','daqiqa piyoda','min walk'],['Срок:','Muddat:','Time:'],['на карте Юнусабада','Yunusobod xaritasida','on the Yunusabad map'],
+['Дом','Uy','Home'],['дом','uy','building'],['подъезд','kirish','entrance'],['подъезда','kirish','entrance'],['этаж','qavat','floor'],['домофон','domofon','intercom'],['ориентир','moʻljal','landmark'],['зелёные ворота','yashil darvoza','green gate'],['Юнусабад','Yunusobod','Yunusabad'],
+['Нигора опа','Nigora opa','Nigora opa'],['Дилдора','Dildora','Dildora'],['Малика опа','Malika opa','Malika opa'],['Саодат','Saodat','Saodat'],['Фарида','Farida','Farida'],['Гульноза','Gulnoza','Gulnoza'],['Азиз','Aziz','Aziz'],['Мадина','Madina','Madina'],
+['Самса с тыквой','Qovoqli somsa','Pumpkin samsa'],['Пирожки с картошкой','Kartoshkali pirojkilar','Potato pies'],['Слойка с творогом','Tvorogli qatlama','Cottage cheese puff'],['Булочки с мёдом и орехами','Asal va yongʻoqli bulochkalar','Honey & walnut buns'],['Ремонт одежды','Kiyim taʼmiri','Clothing repair'],['Постельное бельё','Choyshab','Bedding'],
+['Мама двоих детей','Ikki farzand onasi','Mother of two'],['Печёт для соседей 3 года','3 yildan beri qoʻshnilar uchun pishiradi','Baking for neighbors for 3 years'],['Кондитер, кухня проверена','Qandolatchi, oshxona tekshirilgan','Pastry cook, kitchen verified'],['Домашняя выпечка к чаю','Choy uchun uy pishiriqlari','Home bakes for tea'],['Швея, 12 лет опыта','Tikuvchi, 12 yillik tajriba','Seamstress, 12 years of experience'],['Домашний текстиль на заказ','Buyurtma asosida uy tekstili','Custom home textiles'],
+['Тесто','Xamir','Dough'],['Слоёное тесто','Qatlama xamir','Puff pastry'],['тыква','qovoq','pumpkin'],['лук','piyoz','onion'],['сливочное масло','sariyogʻ','butter'],['масло','yogʻ','oil'],['соль','tuz','salt'],['специи','ziravorlar','spices'],['картофель','kartoshka','potato'],['творог','tvorog','cottage cheese'],['сахар','shakar','sugar'],['яйцо','tuxum','egg'],['ваниль','vanil','vanilla'],['мёд','asal','honey'],['грецкий орех','yongʻoq','walnut'],
+['Глютен','Gluten','Gluten'],['Молочные','Sut mahsulotlari','Dairy'],['Яйца','Tuxum','Eggs'],['Орехи','Yongʻoq','Nuts'],['Мёд','Asal','Honey'],
+['Услуга','Xizmat','Service'],['Товар','Mahsulot','Product'],['Кухня проверена','Oshxona tekshirilgan','Kitchen verified'],['Халяль','Halol','Halal'],['Мастерская проверена','Ustaxona tekshirilgan','Workshop verified'],['Состав','Tarkibi','Ingredients'],['Порция','Porsiya','Portion'],['Аллергены','Allergenlar','Allergens'],['Работы: до и после','Ishlar: oldin va keyin','Work: before and after'],['Прайс-лист','Narxlar roʻyxati','Price list'],
+['Укоротить брюки','Shimni kaltalash','Hem trousers'],['Заменить молнию','Zamokni almashtirish','Replace a zipper'],['Ушить платье','Koʻylakni toraytirish','Take in a dress'],['Комплект постельного белья','Choyshab toʻplami','Bedding set'],['Скатерть','Dasturxon','Tablecloth'],['Чехлы на подушки','Yostiq jildlari','Cushion covers'],
+['Запросить расчёт по фото','Rasm boʻyicha narx soʻrash','Request a quote from a photo'],['Где забрать','Qayerdan olish','Where to pick up'],
+['Примерно здесь, в круге 150 м от метки. Точный адрес откроется после оплаты.','Taxminan shu yerda, belgidan 150 m doirada. Aniq manzil toʻlovdan keyin ochiladi.','Roughly here, within 150 m of the marker. The exact address opens after payment.'],
+['Оформить заказ','Buyurtma berish','Place order'],['Заказать','Buyurtma berish','Order'],
+['Запрос отправлен. Мастер назовёт цену и срок по вашему фото.','Soʻrov yuborildi. Usta rasmingiz boʻyicha narx va muddatni aytadi.','Request sent. The maker will quote a price and time from your photo.'],
+['Оформление','Rasmiylashtirish','Checkout'],['Как получить','Qanday olish','How to get it'],['Самовывоз у дома','Uyidan olib ketish','Pickup at the door'],['Курьер в 1 клик','1 bosishda kuryer','Courier in 1 tap'],['Время','Vaqt','Time'],['Оплата','Toʻlov','Payment'],['Наличными при встрече','Uchrashuvda naqd','Cash on meeting'],
+['только до 50 000 сум','faqat 50 000 soʻmgacha','up to 50,000 UZS only'],['до 50 000 сум','50 000 soʻmgacha','up to 50,000 UZS'],['Итого','Jami','Total'],['Доставка','Yetkazib berish','Delivery'],
+['Деньги хранятся на транзитном счёте и уходят мастеру после выдачи по PIN.','Pul tranzit hisobda saqlanadi va PIN bilan topshirilgach ustaga oʻtadi.','Money is held in escrow and released to the maker after pickup by PIN.'],['Оплатить','Toʻlash','Pay'],
+['К 19:00','Soat 19:00 ga','By 19:00'],['Завтра до 12:00','Ertaga 12:00 gacha','Tomorrow by 12:00'],['Завтра до 18:00','Ertaga 18:00 gacha','Tomorrow by 18:00'],
+['Заказ #108 выдан','Buyurtma #108 topshirildi','Order #108 handed over'],['Заказ','Buyurtma','Order'],['Оплачено','Toʻlandi','Paid'],['самовывоз','oʻzi olib ketish','pickup'],['курьер','kuryer','courier'],['Адрес мастера','Usta manzili','Maker’s address'],['от вас','sizdan','from you'],['Построить маршрут','Marshrut tuzish','Get directions'],['Фото упаковки','Qadoq rasmi','Photo of the package'],
+['Мастер загрузил фото пакета со стикером: дата и время выпечки, состав.','Usta paketning stiker bilan rasmini yukladi: pishirilgan sana va vaqt, tarkib.','The maker uploaded a photo of the bag with the sticker: bake date and time, ingredients.'],
+['Выдача по PIN','PIN bilan topshirish','Pickup by PIN'],['Покажите мастеру при получении','Olayotganda ustaga koʻrsating','Show this to the maker at pickup'],
+['Мастер получил уведомление: «Покупатель Азиз ждёт у 2-го подъезда с заказом #108».','Usta bildirishnoma oldi: «Xaridor Aziz 2-kirish oldida #108 buyurtma bilan kutmoqda».','The maker got a notice: “Customer Aziz is waiting at entrance 2 with order #108.”'],
+['Я на месте','Yetib keldim','I’m here'],['Показать: мастер ввёл PIN','Koʻrsatish: usta PIN kiritdi','Show: maker entered the PIN'],['Мастеру пришло громкое уведомление','Ustaga baland ovozli bildirishnoma yuborildi','The maker got a loud notification'],['Открываем маршрут в Яндекс Навигаторе','Marshrut Yandex Navigatorda ochilmoqda','Opening the route in Yandex Navigator'],['Вернуться на радар','Radarga qaytish','Back to radar'],
+['Назад','Orqaga','Back'],['К радару','Radarga','To radar'],
+['Партия','Partiya','Batch'],['Заказы','Buyurtmalar','Orders'],['Расчёт','Hisob-kitob','Costs'],['Доход','Daromad','Income'],
+['Зелёный пин: горячее в наличии','Yashil belgi: issiq, mavjud','Green pin: hot and available'],['Оранжевый пин: будет через 20 мин','Toʻq sariq belgi: 20 daqiqadan keyin tayyor','Orange pin: ready in 20 min'],
+['Всё продано','Hammasi sotildi','Sold out'],['Пин снят с карты','Belgi xaritadan olib tashlandi','Pin removed from the map'],['Вечерняя скидка −35% после 20:30','Kechki chegirma −35% (20:30 dan keyin)','Evening discount −35% after 20:30'],['вкл','yoq.','on'],['выкл','oʻch.','off'],
+['Через 4 часа после выхода из печи партия сама уйдёт с карты.','Tandirdan chiqqanidan 4 soat keyin partiya xaritadan oʻzi ketadi.','Four hours after leaving the oven, the batch leaves the map on its own.'],
+['Шаг 1 из 3. Что испекли?','1-qadam / 3. Nima pishirdingiz?','Step 1 of 3. What did you bake?'],['Шаг 2 из 3. Готовность','2-qadam / 3. Tayyorlik','Step 2 of 3. Readiness'],['Шаг 3 из 3. Сколько штук?','3-qadam / 3. Necha dona?','Step 3 of 3. How many?'],
+['Уже горячая','Allaqachon issiq','Already hot'],['Будет через 20 мин','20 daqiqadan keyin tayyor','Ready in 20 min'],['Сначала','Boshidan','Start over'],['Пин появился на карте','Belgi xaritada paydo boʻldi','Pin is on the map'],
+['Принят','Qabul qilindi','Accepted'],['В работе','Jarayonda','In progress'],['Готово к выдаче','Topshirishga tayyor','Ready for pickup'],['Начать','Boshlash','Start'],['Выдан','Topshirildi','Handed over'],['Загрузить фото упаковки','Qadoq rasmini yuklash','Upload package photo'],
+['Без фото нельзя передать заказ.','Rasmsiz buyurtmani topshirib boʻlmaydi.','You can’t hand over the order without a photo.'],
+['Фото загружено. Введите PIN покупателя (в демо: 4821):','Rasm yuklandi. Xaridor PINini kiriting (demoda: 4821):','Photo uploaded. Enter the buyer’s PIN (demo: 4821):'],
+['Подтвердить выдачу','Topshirishni tasdiqlash','Confirm handover'],['PIN верный. Сделка закрыта, деньги в выплате.','PIN toʻgʻri. Bitim yopildi, pul toʻlovga oʻtdi.','PIN is correct. Deal closed, money moved to payout.'],['Неверный PIN. Попробуйте ещё раз.','PIN notoʻgʻri. Yana urinib koʻring.','Wrong PIN. Try again.'],
+['Мука','Un','Flour'],['Тыква','Qovoq','Pumpkin'],['Лук','Piyoz','Onion'],['Масло','Yogʻ','Oil'],['Упаковка и стикер','Qadoq va stiker','Packaging & sticker'],['Себестоимость','Tannarx','Cost price'],['Цена продажи','Sotuv narxi','Selling price'],['Цена','Narx','Price'],['Налог 1% (ИП)','Soliq 1% (YaTT)','Tax 1% (sole proprietor)'],['Чистый заработок с 1 шт.','1 dona uchun sof daromad','Net earnings per item'],
+['Ближайшая выплата: вторник, 15 декабря','Eng yaqin toʻlov: seshanba, 15-dekabr','Next payout: Tuesday, 15 December'],['Выплаты на Uzcard или Humo по вторникам и пятницам.','Toʻlovlar seshanba va juma kunlari Uzcard yoki Humo kartasiga.','Payouts to Uzcard or Humo on Tuesdays and Fridays.'],
+['Мастер PRO: комиссия 10% и золотой пин','Usta PRO: komissiya 10% va oltin belgi','Master PRO: 10% commission and a gold pin'],['Скидка в сетях (B2B)','Savdo tarmoqlarida chegirma (B2B)','Chain-store discount (B2B)'],['Лимит закупки на месяц:','Oylik xarid limiti:','Monthly purchase limit:'],
+[', скидка 12% (Korzinka, Havas)',', 12% chegirma (Korzinka, Havas)',', 12% off (Korzinka, Havas)'],['Лимит растёт с числом заказов через приложение','Limit ilova orqali buyurtmalar soniga qarab oshadi','The limit grows with orders made through the app']
+].sort((a,b)=>b[0].length-a[0].length);
+const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const DX=DICT.map(d=>[new RegExp('(?<![А-Яа-яЁё])'+esc(d[0])+'(?![А-Яа-яЁё])','g'),d[1],d[2]]);
+function TR(str){if(S.lang==='ru'||!str)return str;const i=S.lang==='uz'?1:2;let o=str;
+ const ap=(re,t)=>{o=o.replace(re,(...m)=>t.replace(/\$(\d)/g,(_,k)=>m[k]))};
+ RA.forEach(r=>ap(r[0],r[i]));DX.forEach(r=>{o=o.replace(r[0],()=>r[i])});RC.forEach(r=>ap(r[0],r[i]));return o}
+function trDom(root){if(S.lang==='ru'||(S.role==='f'&&!R.on))return;
+ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+ while((n=w.nextNode())){const v=n.nodeValue;if(/[А-Яа-яЁё]/.test(v)){const r=TR(v);if(r!==v)n.nodeValue=r}}
+ root.querySelectorAll('[aria-label]').forEach(e=>{const v=e.getAttribute('aria-label');if(/[А-Яа-яЁё]/.test(v))e.setAttribute('aria-label',TR(v))})}
+
+const tg=window.Telegram&&Telegram.WebApp;
+if(tg){tg.ready();tg.expand();try{const lc=tg.initDataUnsafe.user.language_code;if(['uz','ru','en'].includes(lc))S.lang=lc}catch(e){}
+ if(tg.colorScheme)document.documentElement.dataset.theme=tg.colorScheme;
+ const back={card:'radar',pay:'card',order:'radar'};
+ tg.BackButton.onClick(()=>{if(back[S.scr])go(back[S.scr])});}
+render();
+</script>
+</body>
+</html>
