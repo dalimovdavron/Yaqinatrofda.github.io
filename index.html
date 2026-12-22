@@ -6,6 +6,8 @@
 <meta name="claude:search" content="Кликабельный прототип Telegram Mini App для гиперлокального маркетплейса домашней выпечки и ателье в Юнусабаде, Ташкент. Покупатель смотрит гео-радар с мастерами, открывает карточку, оплачивает и получает заказ по PIN-коду. Похож на карту доставки еды внутри мессенджера.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
 <style>
@@ -26,8 +28,11 @@ button:focus-visible{outline:2px solid var(--ate);outline-offset:2px}
 .chips{display:flex;gap:6px;padding:0 12px 8px;overflow-x:auto}
 .chip{flex:none;padding:6px 12px;border-radius:999px;background:var(--chip);font-size:13px;color:var(--mut)}
 .chip.on{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink);font-weight:600}
-.map{flex:0 0 42%;min-height:190px;position:relative;margin:0 12px;border-radius:16px;overflow:hidden}
-.map svg{width:100%;height:100%;display:block}
+.map{flex:0 0 42%;min-height:230px;position:relative;margin:0 12px;border-radius:16px;overflow:hidden;background:#e5e9e6}
+#realmap{width:100%;height:100%;min-height:230px;z-index:1}
+.radar-status{margin:0 12px 8px;padding:7px 10px;border-radius:10px;background:var(--card);color:var(--mut);font-size:12px}
+.leaflet-popup-content{font-family:Onest,system-ui,sans-serif;font-size:13px}
+.leaflet-container{font:inherit}
 .pin{cursor:pointer}
 .sheet{flex:1;overflow-y:auto;padding:10px 12px 14px}
 .row{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px;width:100%;text-align:left}
@@ -73,11 +78,57 @@ h2{font-size:15px;margin:14px 0 6px}
 .dlg{background:var(--card);border-radius:16px;padding:16px;width:100%;border:1px solid var(--line)}
 .lab{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+
+/* ---------- Адаптивная компоновка трёх ролей ---------- */
+.roles{position:sticky;top:0;z-index:3;background:var(--bg);padding-top:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.phone.admin-mode{width:100%;max-width:1480px;height:100vh;max-height:none;border:0;border-radius:0;overflow-y:auto;overflow-x:hidden;display:block;padding:0 24px 24px}
+.admin-mode .roles{max-width:1440px;margin:0 auto 10px}
+.admin-mode .bar,.admin-mode .top,.admin-mode .body{max-width:1440px;margin-left:auto;margin-right:auto}
+.admin-mode .bar{padding:18px 4px}
+.admin-mode .bar .t{font-size:20px}
+.admin-mode .top{gap:10px;padding:0 0 14px;position:sticky;top:48px;z-index:2;background:var(--bg)}
+.admin-mode .tab{padding:12px 16px;font-size:14px!important}
+.admin-mode .body{padding:8px 0 30px}
+.admin-mode .g2{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.admin-mode .box{border-radius:18px;padding:18px}
+.admin-mode h2{font-size:17px;margin:22px 0 10px}
+.admin-mode .bars{height:180px;gap:12px}
+.admin-mode .bars div{max-width:90px}
+.admin-mode .lab{font-size:13px}
+.admin-mode .body > .box,.admin-mode .body > h2{max-width:100%}
+.admin-mode .body > div[style*="margin-bottom:6px"]{font-size:13px}
+.admin-mode .body > .g2 + h2 + .box{max-width:100%}
+.admin-mode .body > .box:has(.sum){max-width:100%}
+.admin-mode .body > .box:has(.bars){max-width:100%}
+.admin-mode .body > .box:has(.bars) .bars{width:100%}
+.admin-mode .body > .box:has(.bars) .lab{display:flex;justify-content:space-between}
+.admin-mode .body > .box:has(.bars) + h2 + .box{max-width:100%}
+.admin-mode .body > .box:has(.bars) ~ .box{max-width:100%}
+@media(min-width:900px){
+ body:has(.phone.admin-mode){display:block}
+ .phone.admin-mode .body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:start}
+ .phone.admin-mode .body > .m:first-child,.phone.admin-mode .body > h2:first-child{grid-column:1/-1}
+ .phone.admin-mode .body > .g2{grid-column:1/-1}
+ .phone.admin-mode .body > .g2 + h2,.phone.admin-mode .body > .g2 + h2 + .box{grid-column:1/-1}
+ .phone.admin-mode .body > h2{align-self:end}
+}
+@media(max-width:700px){
+ .phone.admin-mode{padding:0 10px 18px}
+ .admin-mode .g2{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .admin-mode .box{padding:12px}
+ .admin-mode .top{top:46px;overflow-x:auto}
+ .admin-mode .tab{flex:none;min-width:100px}
+}
+@media(min-width:520px) and (max-width:899px){.phone:not(.admin-mode){max-width:430px}}
+
 </style>
 </head>
 <body>
 <div class="phone" id="app"></div>
 <script>
+// API: по умолчанию ожидается прокси /api на том же HTTPS-домене.
+// Для отдельного API укажите полный адрес, например https://api.example.uz.
+window.ZABERU_API_BASE = window.ZABERU_API_BASE || '/api';
 const M=[
 {id:1,t:'b',n:'Нигора опа',bio:'Мама двоих детей',item:'Самса с тыквой',e:'🥟',p:12000,w:'110 г',left:4,st:'hot',ago:14,x:105,y:138,r:4.95,o:48,ing:'Тесто, тыква, лук, сливочное масло, соль, специи',al:['Глютен','Молочные'],tag:'Сытное',addr:'Юнусабад-8, дом 14, подъезд 2, этаж 3, домофон 27'},
 {id:2,t:'b',n:'Дилдора',bio:'Печёт для соседей 3 года',item:'Пирожки с картошкой',e:'🥟',p:6000,w:'90 г',left:12,st:'oven',min:20,x:150,y:178,r:4.9,o:31,ing:'Тесто, картофель, лук, масло, соль',al:['Глютен'],tag:'Сытное',addr:'Юнусабад-8, дом 9, подъезд 1, этаж 2, ориентир: зелёные ворота'},
@@ -87,7 +138,10 @@ const M=[
 {id:6,t:'a',n:'Гульноза',bio:'Домашний текстиль на заказ',item:'Постельное бельё',e:'🛏️',p:180000,from:1,term:'3–4 дня',x:62,y:92,r:4.92,o:27,price:[['Комплект постельного белья','от 180 000 сум'],['Скатерть','от 90 000 сум'],['Чехлы на подушки','от 40 000 сум']],addr:'Юнусабад-6, дом 11, подъезд 2, этаж 6, домофон 63'}];
 const ROUTE=[1,2,6],U={x:170,y:215},DEST={x:70,y:85};
 M.forEach(m=>{m.d=Math.round(Math.hypot(m.x-U.x,m.y-U.y)*6/10)*10});
-const S={lang:'ru',adm:false,role:'c',tab:'b',rad:1000,hot:false,scr:'radar',sel:null,mode:'pickup',slot:'Через 20 мин',pay:'Payme',arrived:false,done:false};
+const S={lang:'ru',adm:false,role:'c',tab:'b',rad:1000,hot:false,scr:'radar',sel:null,mode:'pickup',slot:'Через 20 мин',pay:'Payme',arrived:false,done:false,coords:null,liveItems:[],radarMessage:'Определяем ваше местоположение…',map:null};
+// При размещении на отдельном домене укажите адрес API здесь, например https://api.example.uz
+const API_BASE=(window.ZABERU_API_BASE||'').replace(/\/$/,'');
+const YUNUSABAD=[41.365,69.285];
 const f=n=>n.toLocaleString('ru-RU')+' сум';
 const short=m=>m.st==='oven'?m.min+' мин':(m.t==='a'?(m.from?'от ':'')+Math.round(m.p/1000)+' тыс':Math.round(m.p/1000)+' тыс');
 const col=m=>m.t==='a'?'var(--ate)':m.st==='oven'?'var(--oven)':'var(--hot)';
@@ -97,19 +151,57 @@ function vis(){return M.filter(m=>m.t===S.tab&&(S.rad==='route'?ROUTE.includes(m
 function toast(t){const e=document.getElementById('toast');e.textContent=TR(t);e.classList.add('show');clearTimeout(toast.k);toast.k=setTimeout(()=>e.classList.remove('show'),2600)}
 function go(s){S.scr=s;render()}
 function pick(id){const t=window.Telegram&&Telegram.WebApp;if(t)t.HapticFeedback.impactOccurred('light');S.sel=M.find(m=>m.id===id);S.mode='pickup';S.slot=S.sel.t==='a'?'К 19:00':'Через 20 мин';S.arrived=false;S.done=false;go('card')}
-function mapSvg(list){
- let s='<svg viewBox="0 0 340 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Карта Юнусабада с мастерами рядом"><rect width="340" height="300" fill="var(--map)"/><path d="M0 215H340M0 120H340M0 40H340M170 0V300M80 0V300M260 0V300" stroke="var(--road)" stroke-width="9"/><path d="M0 170L340 90M120 0L220 300" stroke="var(--road)" stroke-width="5"/>';
- if(S.rad==='route')s+=`<line x1="${U.x}" y1="${U.y}" x2="${DEST.x}" y2="${DEST.y}" stroke="var(--ate)" stroke-width="56" stroke-linecap="round" opacity=".12"/><line x1="${U.x}" y1="${U.y}" x2="${DEST.x}" y2="${DEST.y}" stroke="var(--ate)" stroke-width="3" stroke-dasharray="7 5"/><circle cx="${DEST.x}" cy="${DEST.y}" r="7" fill="var(--ate)"/><text x="${DEST.x+11}" y="${DEST.y+4}" font-size="11" font-weight="700" fill="var(--ink)">Дом</text>`;
- else s+=`<circle cx="${U.x}" cy="${U.y}" r="${S.rad/6}" fill="none" stroke="var(--ink)" stroke-opacity=".35" stroke-dasharray="4 4"/>`;
- list.forEach(m=>{const c=col(m),w=short(m).length*6.4+16;
-  s+=`<g class="pin" tabindex="0" role="button" aria-label="${m.n}, ${short(m)}" onclick="pick(${m.id})" onkeydown="if(event.key==='Enter')pick(${m.id})"><circle cx="${m.x}" cy="${m.y}" r="25" fill="${c}" opacity=".2"/><rect x="${m.x-w/2}" y="${m.y-11}" width="${w}" height="22" rx="11" fill="${c}"/><text x="${m.x}" y="${m.y+4}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff" style="stroke:rgba(0,0,0,.25);stroke-width:.4px;paint-order:stroke">${short(m)}</text></g>`});
- return s+`<circle cx="${U.x}" cy="${U.y}" r="7" fill="#2D7FF9" stroke="#fff" stroke-width="3"/></svg>`}
+function demoMapItems(){
+ // Координаты ниже условные и используются только для визуальной демонстрации.
+ return M.filter(m=>m.t===S.tab).map((m,i)=>({...m,lat:YUNUSABAD[0]+(i-1.5)*0.002,lon:YUNUSABAD[1]+(i%3-1)*0.003,dist_m:m.d,demo:true}));
+}
+function pickLive(item){
+ S.sel={id:item.item_id||item.id,t:item.kind==='atelier'||item.t==='a'?'a':'b',n:item.name||item.n||'Мастер',bio:'Предложение рядом',item:item.title||item.item||'Товар',e:item.kind==='atelier'?'🧵':'🥐',p:item.price_uzs||item.p||0,w:'',left:item.qty_left||0,st:item.batch_status==='baking'?'oven':'hot',min:20,ago:10,r:Number(item.rating)||5,o:0,ing:'Информация уточняется',al:[],tag:'Рядом',addr:'Точный адрес откроется после оплаты',price:[[item.title||'Услуга',`${Number(item.price_uzs||0).toLocaleString('ru-RU')} сум`]],d:Math.round(item.dist_m||0),live:true};
+ S.mode='pickup';S.slot='Через 20 мин';S.arrived=false;S.done=false;go('card');
+}
+function escapeHtml(value){return String(value??'').replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));}
+function markerIcon(color){return L.divIcon({className:'',html:`<div style="background:${color};color:white;border:2px solid white;border-radius:18px;padding:5px 8px;box-shadow:0 2px 8px #0004;font-weight:700;white-space:nowrap">●</div>`,iconSize:[28,28],iconAnchor:[14,14]});}
+async function loadRadar(){
+ if(!S.coords){S.radarMessage='Разрешите геолокацию или используйте демонстрационную карту.';return;}
+ const tgData=window.Telegram?.WebApp?.initData||'';
+ if(!tgData){S.liveItems=[];S.radarMessage='Демо-режим: для поиска по настоящей базе откройте приложение через Telegram.';return;}
+ try{
+  const q=new URLSearchParams({lat:S.coords.lat,lon:S.coords.lon,radius_m:S.rad==='route'?1000:S.rad,kind:S.tab==='a'?'atelier':'bakery'});
+  const response=await fetch(`${API_BASE}/masters/nearby?${q}`,{headers:{'X-Telegram-Init-Data':tgData}});
+  if(!response.ok)throw new Error(response.status===401?'Telegram не подтвердил вход (401)':`Ошибка API: ${response.status}`);
+  S.liveItems=await response.json();S.radarMessage=`Найдено предложений: ${S.liveItems.length}. Данные из базы.`;
+ }catch(err){S.liveItems=[];S.radarMessage=`Не удалось подключиться к базе: ${err.message}. Показана демонстрационная карта.`;}
+}
+function initLeaflet(){
+ const node=document.getElementById('realmap');if(!node||!window.L)return;
+ if(S.map){S.map.remove();S.map=null;}
+ const center=S.coords?[S.coords.lat,S.coords.lon]:YUNUSABAD;
+ const map=L.map(node,{zoomControl:true}).setView(center,S.coords?15:13);S.map=map;
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+ if(S.coords){L.circle([S.coords.lat,S.coords.lon],{radius:35,color:'#2878e8',fillColor:'#2878e8',fillOpacity:.18}).addTo(map);L.marker([S.coords.lat,S.coords.lon]).addTo(map).bindPopup('Вы здесь');}
+ const items=S.liveItems.length?S.liveItems:demoMapItems();
+ items.forEach((item,i)=>{
+  const lat=Number(item.blur_lat??item.lat),lon=Number(item.blur_lon??item.lon);if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+  const color=item.kind==='atelier'||item.t==='a'?'#5148c8':item.batch_status==='baking'||item.st==='oven'?'#c9710f':'#1f8f62';
+  const title=item.title||item.item||'Предложение';const price=item.price_uzs||item.p||0;
+  const marker=L.marker([lat,lon],{icon:markerIcon(color)}).addTo(map);
+  marker.bindPopup(`<b>${escapeHtml(title)}</b><br>${escapeHtml(item.name||item.n||'Мастер')}<br>${Number(price).toLocaleString('ru-RU')} сум<br><small>${item.demo?'Демо-точка':`Примерно ${Math.round(item.dist_m||0)} м`}</small><br><button style="margin-top:6px;padding:6px 10px;background:#1f8f62;color:white;border:0;border-radius:8px" onclick="${item.demo?`pick(${item.id})`:`pickLiveByIndex(${i})`}">Открыть</button>`);
+ });
+ setTimeout(()=>map.invalidateSize(),100);
+}
+function pickLiveByIndex(i){const items=S.liveItems.length?S.liveItems:demoMapItems();const item=items[i];if(item){if(item.demo)pick(item.id);else pickLive(item);}}
+function locateMe(){
+ if(!navigator.geolocation){S.radarMessage='Геолокация не поддерживается этим браузером.';render();return;}
+ S.radarMessage='Запрашиваем геолокацию…';render();
+ navigator.geolocation.getCurrentPosition(async pos=>{S.coords={lat:pos.coords.latitude,lon:pos.coords.longitude};await loadRadar();render();},err=>{S.radarMessage=err.code===1?'Доступ к геолокации запрещён. Можно посмотреть демо-карту.':'Не удалось определить местоположение. Проверьте GPS и разрешения.';render();},{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+}
 function radar(){
- const L=vis(),R=[[500,'500 м'],[1000,'1 км'],[2000,'2 км'],['route','По пути']];
- return `<div class="top"><button class="tab ${S.tab==='b'?'on':''}" onclick="S.tab='b';render()">Горячая выпечка</button><button class="tab ${S.tab==='a'?'on':''}" onclick="S.tab='a';S.hot=false;render()">Ателье и текстиль</button></div>
- <div class="chips">${R.map(r=>`<button class="chip ${S.rad===r[0]?'on':''}" onclick="S.rad=${typeof r[0]==='string'?`'${r[0]}'`:r[0]};render()">${r[1]}</button>`).join('')}${S.tab==='b'?`<button class="chip ${S.hot?'on':''}" onclick="S.hot=!S.hot;render()">Из печи сейчас</button>`:''}</div>
- <div class="map">${mapSvg(L)}</div>
- <div class="sheet">${S.rad==='route'?'<div class="m" style="margin-bottom:8px">Маршрут: вы → Дом, Юнусабад-8. Показаны мастера не дальше 300 м от дороги.</div>':''}${L.length?L.map(m=>`<button class="row" onclick="pick(${m.id})"><div class="ph">${m.e}</div><div class="grow"><div class="t">${m.item}</div><div class="m">${m.n} · ★ ${m.r} · ${m.d} м, ${Math.max(1,Math.round(m.d/80))} мин пешком</div><div class="st ${cls(m)}">${stat(m)}</div></div><div class="price">${m.from?'от ':''}${f(m.p)}</div></button>`).join(''):'<div class="m">Рядом никого нет. Увеличьте радиус или выключите фильтр «Из печи сейчас».</div>'}</div>`}
+ const R=[[500,'500 м'],[1000,'1 км'],[2000,'2 км']];
+ return `<div class="top"><button class="tab ${S.tab==='b'?'on':''}" onclick="S.tab='b';S.hot=false;loadRadar().then(render)">Горячая выпечка</button><button class="tab ${S.tab==='a'?'on':''}" onclick="S.tab='a';S.hot=false;loadRadar().then(render)">Ателье и текстиль</button></div>
+ <div class="chips">${R.map(r=>`<button class="chip ${S.rad===r[0]?'on':''}" onclick="S.rad=${r[0]};loadRadar().then(render)">${r[1]}</button>`).join('')}<button class="chip" onclick="locateMe()">◎ Где я</button>${S.tab==='b'?`<button class="chip ${S.hot?'on':''}" onclick="S.hot=!S.hot;render()">Из печи сейчас</button>`:''}</div>
+ <div class="map"><div id="realmap"></div></div><div class="radar-status">${S.radarMessage}</div>
+ <div class="sheet">${(S.liveItems.length?S.liveItems:demoMapItems()).filter(m=>!S.hot||m.batch_status==='hot'||m.st==='hot').map((m,i)=>`<button class="row" onclick="${m.demo?`pick(${m.id})`:`pickLiveByIndex(${i})`}"><div class="ph">${m.kind==='atelier'||m.t==='a'?'🧵':'🥐'}</div><div class="grow"><div class="t">${m.title||m.item}</div><div class="m">${m.name||m.n||'Мастер'} · ${m.demo?'демо':`${Math.round(m.dist_m||0)} м`}</div><div class="st ${m.kind==='atelier'||m.t==='a'?'ate':m.batch_status==='baking'||m.st==='oven'?'oven':'hot'}">${m.demo?'Демонстрационное предложение':m.batch_status==='baking'?'Готовится':`Осталось: ${m.qty_left??m.left??'—'}`}</div></div><div class="price">${f(m.price_uzs||m.p||0)}</div></button>`).join('')||'<div class="m">Пока нет предложений в выбранном радиусе.</div>'}</div>`
+}
 function card(){const m=S.sel;
  return `<div class="bar"><button class="back" aria-label="Назад" onclick="go('radar')">←</button><div class="t">${m.t==='a'?'Услуга':'Товар'}</div></div><div class="body"><div class="hero">${m.e}</div>
  <h1>${m.item}</h1><div class="st ${cls(m)}" style="margin-bottom:6px">${stat(m)}</div>
@@ -139,7 +231,7 @@ function order(){const m=S.sel;
  <h2>Выдача по PIN</h2><div class="box"><div class="pin4">4821</div>${qr()}<div class="m" style="text-align:center">Покажите мастеру при получении</div></div>
  ${S.arrived?'<div class="box ok">Мастер получил уведомление: «Покупатель Азиз ждёт у 2-го подъезда с заказом #108».</div>':''}</div>
  ${S.arrived?`<button class="cta" onclick="S.done=true;render()">Показать: мастер ввёл PIN</button>`:`<button class="cta" onclick="S.arrived=true;render();toast('Мастеру пришло громкое уведомление')">Я на месте</button>`}`}
-function render(){const a=document.getElementById('app');a.innerHTML=(R.on?onboard():roleBar2()+(S.role==='m'?master():S.role==='f'?founder():{radar,card,pay,order}[S.scr]()))+'<div class="toast" id="toast" role="status"></div>';document.documentElement.lang=S.lang;trDom(a);const t=window.Telegram&&Telegram.WebApp;if(t&&t.BackButton){(R.on||S.role!=='c'||S.scr==='radar')?t.BackButton.hide():t.BackButton.show()}}
+function render(){const a=document.getElementById('app');a.className='phone'+(S.role==='f'?' admin-mode':'');a.innerHTML=(R.on?onboard():roleBar2()+(S.role==='m'?master():S.role==='f'?founder():{radar,card,pay,order}[S.scr]()))+'<div class="toast" id="toast" role="status"></div>';document.documentElement.lang=S.lang;trDom(a);const t=window.Telegram&&Telegram.WebApp;if(t&&t.BackButton){(R.on||S.role!=='c'||S.scr==='radar')?t.BackButton.hide():t.BackButton.show()}if(S.role==='c'&&S.scr==='radar')setTimeout(initLeaflet,0)}
 
 function roleBar(){return `<div class="roles">${[['c','Клиент'],['m','Мастер'],['f','Основатель']].map(r=>`<button class="${S.role===r[0]?'on':''}" onclick="S.role='${r[0]}';render()">${r[1]}</button>`).join('')}</div>`}
 const tabsHtml=(T,cur,fn)=>`<div class="top" style="padding-bottom:4px">${T.map(x=>`<button class="tab ${cur===x[0]?'on':''}" style="padding:8px 2px;font-size:13px" onclick="${fn}('${x[0]}')">${x[1]}</button>`).join('')}</div>`;
@@ -335,6 +427,8 @@ if(tg){tg.ready();tg.expand();try{const lc=tg.initDataUnsafe.user.language_code;
  const back={card:'radar',pay:'card',order:'radar'};
  tg.BackButton.onClick(()=>{if(back[S.scr])go(back[S.scr])});}
 render();
+// Запрашиваем координаты только после открытия клиентского радара.
+if(navigator.geolocation) setTimeout(locateMe,500);
 </script>
 </body>
 </html>
